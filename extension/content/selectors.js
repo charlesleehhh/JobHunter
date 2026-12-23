@@ -117,3 +117,14 @@ const JH_CLOSED_WORDS = [
   '暂停招聘', '已暂停招聘', '停止招聘', '已停止招聘',
   '招聘已结束', '职位已下线', '已下线', '岗位已关闭', '已停招'
 ];
+
+/**
+ * 统一列表分隔符：意向岗位关键词 / 意向城市 / 过滤岗位关键词均用 "/" 分隔。
+ * 兼容历史配置中的中英文逗号，避免旧数据失效；保存配置时会归一化成 "/" 形式。
+ * 放在本文件是因为 content scripts 与 background(importScripts) 都会加载它。
+ */
+const jhSplitList = (raw) =>
+  String(raw == null ? '' : raw)
+    .split(/[\/,，]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);

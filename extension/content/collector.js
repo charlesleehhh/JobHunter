@@ -467,7 +467,7 @@ const JHCollector = {
 
   /** 列表页初筛：过滤关键词命中则丢弃；开启猎头过滤时列表级即拦截 */
   passBasicFilter(job, config) {
-    const excludes = (config.excludeKeywords || '').split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+    const excludes = jhSplitList(config.excludeKeywords);
     const text = `${job.title} ${job.company}`;
     if (excludes.some((kw) => text.includes(kw))) return false;
     if (config.filterHeadhunter && job.isHeadhunter) return false;
@@ -477,7 +477,7 @@ const JHCollector = {
   /** 列表级被挡维度：返回被哪种过滤挡住的维度 key 数组（空=通过）。仅判列表级可判的维度（关键词、猎头） */
   filterReasons(job, config) {
     const reasons = [];
-    const excludes = (config.excludeKeywords || '').split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+    const excludes = jhSplitList(config.excludeKeywords);
     const text = `${job.title} ${job.company}`;
     if (excludes.some((kw) => text.includes(kw))) reasons.push('keyword');
     if (config.filterHeadhunter && job.isHeadhunter) reasons.push('headhunter');
@@ -493,7 +493,7 @@ const JHCollector = {
       return { pass: false, reason: '猎头/代招岗位' };
     }
     // 过滤关键词也检查 JD 全文
-    const excludes = (config.excludeKeywords || '').split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+    const excludes = jhSplitList(config.excludeKeywords);
     const hit = excludes.find((kw) => (job.jd || '').includes(kw));
     if (hit) return { pass: false, reason: `JD命中过滤词「${hit}」` };
     return { pass: true };

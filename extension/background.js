@@ -27,7 +27,7 @@ chrome.action.onClicked.addListener(async (tab) => {
     //      于是点「岗位采集」时不再跳转搜索，直接抓推荐页岗位 → 配置形同虚设。
     const { config = {} } = await sGet(['config']);
     const kw = (config.jobKeywords || '').trim();
-    const city = ((config.cities || '').split(/[,，]/)[0] || '').trim();
+    const city = jhSplitList(config.cities)[0] || '';
     let url = 'https://www.zhipin.com/web/geek/job-recommend';
     if (kw) {
       const params = new URLSearchParams();

@@ -281,11 +281,17 @@
 .jh-toolbar .jh-spacer { flex: 1; }
 
 /* 状态条 */
+/* 固定在面板底部，不随 .jh-body 滚动：长简历内容下点「保存简历」也能看到反馈 */
 .jh-status {
   padding: 8px 12px;
   border-radius: 9px;
   font-size: 12px;
-  margin-bottom: 10px;
+  line-height: 1.5;
+  margin: 0 18px 8px;
+  flex-shrink: 0;
+  max-height: 120px;
+  overflow-y: auto;
+  word-break: break-word;
   display: none;
 }
 .jh-status.jh-show { display: block; }

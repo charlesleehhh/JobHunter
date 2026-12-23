@@ -1,8 +1,8 @@
 # JobHunter · BOSS 直聘智能求职助手
 
-[![Chrome Extension](https://img.shields.io/badge/Chrome%20Extension-BOSS%E7%9B%B4%E8%81%98-0d9488)](https://github.com/zhoucc155/JobHunter)
-[![AI Engine](https://img.shields.io/badge/AI-DeepSeek-06b6d4)](https://github.com/zhoucc155/JobHunter)
-[![License](https://img.shields.io/badge/License-Unspecified-lightgrey)](https://github.com/zhoucc155/JobHunter)
+[![Chrome Extension](https://img.shields.io/badge/Chrome%20Extension-BOSS%E7%9B%B4%E8%81%98-0d9488)](https://github.com/charlesleehhh/JobHunter)
+[![AI Engine](https://img.shields.io/badge/AI-DeepSeek-06b6d4)](https://github.com/charlesleehhh/JobHunter)
+[![License](https://img.shields.io/badge/License-Unspecified-lightgrey)](https://github.com/charlesleehhh/JobHunter)
 
 > BOSS 直聘智能求职助手 · Chrome 扩展：岗位采集、AI 匹配分析、真人风打招呼文案、半自动/自动投递，账号与数据均留本地。
 
@@ -29,7 +29,7 @@
 
 1. 克隆本仓库（或下载 ZIP 解压）：
    ```bash
-   git clone <你的仓库地址>
+   git clone https://github.com/charlesleehhh/JobHunter.git
    cd JobHunter
    ```
 2. 打开 Chrome，进入 `chrome://extensions`。
@@ -47,9 +47,11 @@
 - **简历文字版**：用于 AI 匹配分析与文案生成，越完整越精准。
 
 在「采集配置」页填写：
-- **意向岗位关键词 / 意向城市**
+- **意向岗位关键词 / 意向城市**：多个一律用 `/` 分隔（如 `产品经理/前端开发`、`深圳/广州/杭州`）
 - **期望薪资**（如 `15-25K`，可开启「按期望薪资过滤」）
-- **过滤岗位关键词**（命中即排除，如 `外包,销售,保险`）
+- **过滤岗位关键词**：命中即排除，多个用 `/` 分隔（如 `外包/销售/保险`）
+
+> 三处列表配置统一使用 `/`；旧的逗号配置仍可解析，点击「保存配置」时会自动归一化成 `/`。
 - **单次采集数量 / 每日投递上限**（每日上限默认 30，保护账号）
 - **DeepSeek API Key**（仅存本地，不上传任何服务器）
 

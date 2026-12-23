@@ -46,8 +46,6 @@ const JHPanel = {
         <div class="jh-tab" data-tab="logs">投递记录</div>
       </div>
       <div class="jh-body">
-        <div class="jh-status" id="jh-status"></div>
-
         <!-- ① 我的简历 -->
         <div class="jh-section jh-active" data-sec="resume">
           <label class="jh-label">姓名 / 称呼</label>
@@ -68,17 +66,17 @@ const JHPanel = {
 
         <!-- ② 采集配置 -->
         <div class="jh-section" data-sec="config">
-          <label class="jh-label">意向岗位关键词</label>
+          <label class="jh-label">意向岗位关键词（多个用 / 分隔）</label>
           <input class="jh-input" id="jh-kw" placeholder="如：产品经理/前端开发（多词随机抽词采集）" />
-          <label class="jh-label">意向城市</label>
-          <input class="jh-input" id="jh-cities" placeholder="如：深圳,广州,杭州" />
+          <label class="jh-label">意向城市（多个用 / 分隔）</label>
+          <input class="jh-input" id="jh-cities" placeholder="如：深圳/广州/杭州" />
           <label class="jh-label">期望薪资</label>
           <div class="jh-salary-row">
             <input class="jh-input jh-input-short" id="jh-salary" placeholder="如：15-25K" />
             <label class="jh-check jh-check-inline"><input type="checkbox" id="jh-f-salary" /> 按期望薪资过滤</label>
           </div>
-          <label class="jh-label">过滤岗位关键词（命中即排除）</label>
-          <input class="jh-input" id="jh-exclude" placeholder="如：外包,销售,保险" />
+          <label class="jh-label">过滤岗位关键词（命中即排除，多个用 / 分隔）</label>
+          <input class="jh-input" id="jh-exclude" placeholder="如：外包/销售/保险" />
           <label class="jh-check"><input type="checkbox" id="jh-f-inactive" /> 过滤 7 日不活跃的 HR</label>
           <label class="jh-check"><input type="checkbox" id="jh-f-hunter" /> 过滤猎头发布的岗位（代招）</label>
           <div class="jh-row">
@@ -147,7 +145,9 @@ const JHPanel = {
           <div id="jh-loglist"><div class="jh-empty">暂无投递记录</div></div>
         </div>
       </div>
-      <div class="jh-footer">&copy; 周周周晏宁</div>
+      <!-- 状态提示固定在面板底部（不随 .jh-body 滚动），长内容下点保存也能立刻看到反馈 -->
+      <div class="jh-status" id="jh-status"></div>
+      <div class="jh-footer">&copy; charleslee</div>
     </div>`;
     document.body.appendChild(this.el);
   },
@@ -416,11 +416,13 @@ const JHPanel = {
 
   async saveConfig() {
     const count = Math.min(50, Math.max(1, parseInt(this.el.querySelector('#jh-count').value) || 20));
+    // 三处列表配置统一用 "/" 分隔；兼容旧的逗号输入并归一化保存，避免存量配置失效
+    const normList = (v) => jhSplitList(v).join('/');
     const config = {
-      jobKeywords: this.el.querySelector('#jh-kw').value.trim(),
+      jobKeywords: normList(this.el.querySelector('#jh-kw').value),
       salaryRange: this.el.querySelector('#jh-salary').value.trim(),
-      cities: this.el.querySelector('#jh-cities').value.trim(),
-      excludeKeywords: this.el.querySelector('#jh-exclude').value.trim(),
+      cities: normList(this.el.querySelector('#jh-cities').value),
+      excludeKeywords: normList(this.el.querySelector('#jh-exclude').value),
       filterInactiveHR: this.el.querySelector('#jh-f-inactive').checked,
       filterHeadhunter: this.el.querySelector('#jh-f-hunter').checked,
       filterSalary: this.el.querySelector('#jh-f-salary').checked,
@@ -429,6 +431,9 @@ const JHPanel = {
       apiKey: this.el.querySelector('#jh-apikey').value.trim()
     };
     if (!config.jobKeywords) return this.status('请填写意向岗位关键词', 'warn');
+    this.el.querySelector('#jh-kw').value = config.jobKeywords;
+    this.el.querySelector('#jh-cities').value = config.cities;
+    this.el.querySelector('#jh-exclude').value = config.excludeKeywords;
     this.el.querySelector('#jh-count').value = count;
     await JH.set({ config });
     // 改期望薪资/开关后：本地重算所有存量岗位的薪资标记（符合的自动恢复，无需重新抓网页）
@@ -484,7 +489,7 @@ const JHPanel = {
       return this.startCollectMultiKeyword();
     }
 
-    const cities = (config.cities || '').split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+    const cities = jhSplitList(config.cities);
     const maxCount = config.collectCount || 20;
 
     // 单城市 / 无城市：保持原逻辑（向后兼容）
@@ -508,7 +513,7 @@ const JHPanel = {
     // 采集配置已变更（关键词或城市列表不同于上下文里锁定的那份）→ 丢弃遗留上下文重新开始，
     // 否则会带着上一次的旧条件继续遍历，用户改的配置不生效。
     if (ctx && (ctx.jobKeywords !== config.jobKeywords ||
-                (ctx.cities || []).join(',') !== cities.join(','))) {
+                (ctx.cities || []).join('/') !== cities.join('/'))) {
       ctx = null;
       await JH.set({ collectCtx: null });
     }
@@ -612,12 +617,9 @@ const JHPanel = {
     }
   },
 
-  /** 按 / 、, 、， 拆分意向岗位关键词为多个独立 query（实现「多关键词 OR 轮询采集」） */
+  /** 按 "/" 拆分列表配置（意向岗位关键词 / 意向城市 / 过滤关键词统一分隔符，兼容旧逗号配置） */
   splitKeywords(raw) {
-    const s = (raw || '').trim();
-    if (!s) return [];
-    const parts = s.split(/[\/,，]+/).map((x) => x.trim()).filter(Boolean);
-    return parts.length ? parts : [s];
+    return jhSplitList(raw);
   },
 
   /** 多关键词采集入口（方案B-v2：随机抽词 + 整页抓完再换 + 共享总额度 + 去重兜底）
@@ -633,7 +635,7 @@ const JHPanel = {
       await JH.set({ autoCollect: false, collectCtx: null });
       return this.status('请先在「采集配置」中填写意向岗位并保存', 'warn');
     }
-    const cityList = (config.cities || '').split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+    const cityList = jhSplitList(config.cities);
     if (!cityList.length) cityList.push(''); // 未配城市 → 视为「全国」单虚拟城市
     const maxCount = config.collectCount || 20;
 
